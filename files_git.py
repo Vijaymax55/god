@@ -4,6 +4,7 @@ import git
 # List of repositories (directory paths) to monitor
 repository_paths = [r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr", r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose", r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle"]
 # Function to check for changes in a repository and update the local main branch
+def 
 def check_and_update_repository(repo_path):
     try:
         repo = git.Repo(repo_path)
@@ -27,6 +28,7 @@ def check_and_update_repository(repo_path):
             repo.heads.main.set_commit(remote_head)
             repo.heads.main.checkout()
             print("Local main branch updated successfully.")
+            return ("change")
         else:
             print(f"No changes detected in '{repo_path}' repository.")
 

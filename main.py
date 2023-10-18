@@ -2,7 +2,8 @@
 import sys
 import os
 import datetime
-from dashboard_script import run_dashboard
+from dashboard_script import app
+
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose')
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle')
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr')
@@ -13,7 +14,7 @@ repository_paths = [r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr",
 
 video_root = r"C:\Users\Amarjith CK\Videos\Mi_footage\xiaomi_camera_videos\607ea4ceec56"
 data = r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data"
-date=''
+
 # For creating folder in the root path
 def create_date_folder(base_path):
     current_date = datetime.datetime.now().strftime("%Y%m%d")
@@ -26,8 +27,8 @@ def create_date_folder(base_path):
     return folder_path
 
 #Runs the code for updating the local gits 
-'''from files_git import check_and_update_repository
-print(check_and_update_repository)'''
+from files_git import check_and_update_repository
+print(check_and_update_repository)
 
 #For runing the sleep pose camera code
 import sleep_pose_cam as spc
@@ -92,5 +93,6 @@ if __name__ == '__main__':
     #calling function for downloading mat data from aws
     #mat_data(data)
     #running the dashboard
-    selected_date = run_dashboard(data)
-    print(f"Selected Date: {selected_date}") 
+    #app.run_server(debug=True)
+    print("hello")
+    
