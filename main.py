@@ -45,9 +45,8 @@ def cam(data):
 import dashboard_script as app
 
 #for using the sleep ring conversion to csv
-
 import SC_to_csv as scc
-def sc(data):
+def s_cycle(data):
     def get_latest_file_in_folder(folder_path):
         sc_path = os.path.join(folder_path, 'sc')
         if not os.path.exists(sc_path) or not os.path.isdir(sc_path):
@@ -75,11 +74,24 @@ def sc(data):
     else:
         print("No PNG files found in the 'sc' subfolder.")
 
+
+import mat_data_get as mdg
+def mat_data(data):
+    mat_csv = create_date_folder(data)
+    mat_csv = os.path.join(mat_csv, "mat_csv")
+    if not os.path.exists(mat_csv):
+        os.makedirs(mat_csv)
+    print(mat_csv)
+    mat=mdg.download_data(mat_csv)
+    print(mat)
+
+
 if __name__ == '__main__':
     #calling the function for creating the cam csv file
     cam(data)
     #calling function for creating sleep ring data
-    sc(data)
-
+    s_cycle(data)
+    #calling function for downloading mat data from aws
+    mat_data(data)
     #running the dashboard
     app.run_server(debug=True)

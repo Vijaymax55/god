@@ -1,49 +1,46 @@
 import boto3
-import datetime
-import time
 import os
-from botocore.exceptions import NoCredentialsError
-import sys
-sys.path.append("conf")
-from config import app_cfg, sid
-
-# Set your AWS credentials
-os.environ['AWS_ACCESS_KEY_ID'] = app_cfg["aws_config_pass"]
-os.environ['AWS_SECRET_ACCESS_KEY'] = app_cfg["aws_config_key"]
-os.environ['AWS_DEFAULT_REGION'] = 'us-east-1'  # Change to your desired region
-
-# Set the S3 bucket name and the prefix for the files
-bucket_name = 'data-blusim-care'
-s3_prefix = sid  # Replace with your desired prefix
-
-# Define the time interval (in hours) to fetch files from the last 15 hours
-hours_back = 15
-
-# Get the current date and time
-current_time = datetime.datetime.now()
-end_time = current_time.strftime("%Y-%m-%d_%H")
-
-# Calculate the start time by subtracting hours_back from the current time
-start_time = (current_time - datetime.timedelta(hours=hours_back)).strftime("%Y-%m-%d_%H")
-
-# Initialize the S3 client
-s3 = boto3.client('s3')
-
-# List objects in the S3 bucket
-try:
-    response = s3.list_objects_v2(Bucket=bucket_name, Prefix=s3_prefix)
-    files = response.get('Contents', [])
+import datetime
+from conf.config import app_cfg, sid
+data=r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data"
+def download_data(data):
     
-    # Filter files based on their filenames
-    filtered_files = [f['Key'] for f in files if start_time <= f['Key'].split('_')[1] <= end_time]
+    # Set your AWS credentials
+    os.environ['AWS_DEFAULT_REGION'] = app_cfg["aws_config_region"]
+    os.environ['AWS_ACCESS_KEY_ID'] = app_cfg["aws_config_key"]
+    os.environ['AWS_SECRET_ACCESS_KEY'] = app_cfg["aws_config_pass"]
 
-    # Download the filtered files
-    for file_key in filtered_files:
-        local_filename = os.path.basename(file_key)
-        s3.download_file(bucket_name, file_key, local_filename)
-        print(f"Downloaded {file_key} to {local_filename}")
+    # Define your S3 bucket and local download directory
+    s3_bucket_name = "data-blusim-care"
 
-except NoCredentialsError:
-    print("AWS credentials not found. Make sure you have set your AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.")
-except Exception as e:
-    print(f"An error occurred: {e}")
+    # Calculate the date and time for the files you want to download
+    current_datetime = datetime.datetime.now()
+    hours_to_subtract = 15  # Number of hours to go back
+    
+    # Create a Boto3 S3 client
+    s3 = boto3.client('s3')
+
+    for i in range(hours_to_subtract + 1):
+        target_datetime = current_datetime - datetime.timedelta(hours=i)
+        date_prefix = target_datetime.strftime("%Y-%m-%d")
+        hour_prefix = target_datetime.strftime("%H")
+        
+        
+        # List objects in the S3 bucket that match your criteria
+        objects = s3.list_objects(Bucket=s3_bucket_name, Prefix=f"{sid}")
+        
+        for obj in objects.get("Contents", []):
+            print(date_prefix, hour_prefix)
+            key = obj["Key"]
+            if os.path.basename(key).startswith(f"sleep_data_{date_prefix}_{hour_prefix}.csv"):
+                file_name = key.split("/")[-1]
+                local_file_path = os.path.join(data, file_name)
+            
+                # Download the file to the local directory
+                s3.download_file(s3_bucket_name, key, local_file_path)
+                print(f"Downloaded file: {file_name}")
+
+    print("Download completed.")
+
+if __name__ == '__main__':
+    download_data(data)
