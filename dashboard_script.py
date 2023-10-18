@@ -1,0 +1,248 @@
+import dash
+from dash import dcc, html
+from dash.dependencies import Input, Output
+from dash import dash_table
+import dash_bootstrap_components as dbc
+import os
+import pandas as pd
+import plotly.graph_objs as go
+import urllib.parse
+
+from main import data
+root_folder = data # Replace with the actual path to your root folder
+
+available_dates = [
+    date for date in os.listdir(root_folder) if os.path.isdir(os.path.join(root_folder, date))
+]
+
+start_date = min(available_dates)
+end_date = max(available_dates)
+
+app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP], suppress_callback_exceptions=True)
+
+app.layout = html.Div([
+    html.H1("BluSim Data Dashboard", className="text-center mb-4"),
+    
+    html.Div([
+        dcc.Store(id='button-state', storage_type='memory'),
+        dbc.Button("One View", id='one-view-button', n_clicks=0, className="btn btn-lg"),
+        html.Div(style={'width': '1cm'}),
+        dbc.Button("Individual View", id='individual-view-button', n_clicks=0, className="btn btn-lg"),
+    ], style={'display': 'flex', 'justify-content': 'center', 'align-items': 'center'}, className="mt-4"),
+    
+    html.Div([
+        dcc.DatePickerSingle(
+            id='calendar',
+            display_format='YYYY-MM-DD',
+            max_date_allowed=end_date,
+            min_date_allowed=start_date,
+            initial_visible_month=end_date,
+        )
+    ], style={'display': 'flex', 'justify-content': 'center', 'align-items': 'center'}, className="mt-4"),
+    
+    html.Div(id='view-content'),
+    
+    html.Div(id='modal', style={'display': 'none'}, children=[
+        html.Div(id='modal-content', className='modal-content', children=[
+            html.Span('Please choose a date before continuing.', className='close', id='close-modal'),
+        ]),
+    ]),
+])
+
+@app.callback(
+    [Output('one-view-button', 'style'), Output('individual-view-button', 'style'), Output('button-state', 'data')],
+    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks')],
+    [dash.dependencies.State('button-state', 'data')]
+)
+def update_button_state(one_view_clicks, individual_view_clicks, stored_data):
+    if stored_data is None:
+        stored_data = {'active_button': None}
+    active_button = stored_data.get('active_button')
+    if one_view_clicks is not None and (active_button != 'one-view-button' or active_button is None):
+        stored_data['active_button'] = 'one-view-button'
+        one_view_color = 'green'
+        individual_view_color = 'blue'
+    elif individual_view_clicks is not None and (active_button != 'individual-view-button' or active_button is None):
+        stored_data['active_button'] = 'individual-view-button'
+        one_view_color = 'blue'
+        individual_view_color = 'green'
+    else:
+        if active_button == 'one-view-button':
+            one_view_color = 'green'
+            individual_view_color = 'blue'
+        elif active_button == 'individual-view-button':
+            one_view_color = 'blue'
+            individual_view_color = 'green'
+        else:
+            one_view_color = 'blue'
+            individual_view_color = 'blue'
+    one_view_style = {'backgroundColor': one_view_color}
+    individual_view_style = {'backgroundColor': individual_view_color}
+    return one_view_style, individual_view_style, stored_data
+
+@app.callback(
+    [Output('modal', 'style'), Output('view-content', 'children')],
+    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks'), Input('calendar', 'date')],
+    [dash.dependencies.State('button-state', 'data')]
+)
+def switch_view(one_view_clicks, individual_view_clicks, selected_date, stored_data):
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return {'display': 'none'}, None
+    
+    if selected_date:
+        formatted_date = selected_date.replace('-', '')
+    else:
+        formatted_date = None
+
+    if ctx.triggered[0]['prop_id'] == 'one-view-button.n_clicks':
+        if not formatted_date:
+            return {'display': 'block'}, None
+        else:
+            return {'display': 'none'}, one_view_layout(formatted_date,selected_date)
+    elif ctx.triggered[0]['prop_id'] == 'individual-view-button.n_clicks':
+        if not formatted_date:
+            return {'display': 'block'}, None
+        else:
+            return {'display': 'none'}, individual_view_layout(formatted_date,selected_date)
+    else:
+        return {'display': 'none'}, None
+import datetime
+def one_view_layout(selected_date,nrm_date):
+    print(nrm_date)
+    print(selected_date)
+    if "-" in selected_date:
+        selected_date = selected_date.replace("-", "")
+
+    date_obj = datetime.strptime(selected_date, "%Y%m%d")
+    # Format the date object as "YYYY-MM-DD"
+    formatted_date = date_obj.strftime("%Y-%m-%d")
+    print(formatted_date)
+
+    sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
+    mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
+    para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
+    sleep_pose_data = pd.read_csv(f'data/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
+
+    desired_columns = [
+        'Timestamp', 'label', 'Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4',
+        'RESP', 'NIBP', 'ECG', 'SPO2', 'PR', 'Pose', 'pixel_numer'
+    ]
+
+    merged_df = pd.merge(sleep_cycle_data, mat_data, on='Timestamp', how='inner')
+    merged_df = pd.merge(merged_df, para_monitor_data, on='Timestamp', how='inner')
+    merged_df = pd.merge(merged_df, sleep_pose_data, on='Timestamp', how='inner')
+
+    merged_df = merged_df[desired_columns]
+    table_data = merged_df.to_dict('records')
+
+    csv_string = merged_df.to_csv(index=False, encoding='utf-8')
+    csv_data = "data:text/csv;charset=utf-8," + urllib.parse.quote(csv_string)
+
+    download_button = html.Div(
+    html.A(
+        "Download CSV",
+        href=csv_data,
+        download="combined_data.css",
+        style={
+            'background-color': '#007BFF',
+            'color': 'white',
+            'border': '1px solid #0056b3',
+            'padding': '10px 20px',
+            'margin': '20px',
+            'text-decoration': 'none',
+            'border-radius': '5px',
+            'display': 'inline-block',
+            'cursor': 'pointer'
+        }
+    ),
+    style={'text-align': 'center'}  
+)
+
+
+    table = dash_table.DataTable(
+        id='data-table-one-view',
+        data=table_data,
+        style_table={'overflowX': 'scroll'},
+    )
+
+    container = html.Div([
+        download_button,
+        table,
+    ], style={'margin': '20px'})
+
+    view_layout = html.Div([
+        container,
+    ])
+
+    return view_layout
+
+def individual_view_layout(selected_date):
+    if "-" in selected_date:
+        selected_date = selected_date.replace("-", "")
+    
+    sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
+    mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
+    para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
+    sleep_pose_data = pd.read_csv(f'data/{selected_date}/updated_pose.csv')
+
+    dropdown = dcc.Dropdown(
+        id='graph-selector',
+        options=[
+            {'label': 'Sleep Cycle', 'value': 'sleep_cycle'},
+            {'label': 'Mat Data', 'value': 'mat_data'},
+            {'label': 'Para Monitor', 'value': 'para_monitor'},
+            {'label': 'Sleep Pose', 'value': 'sleep_pose'},
+        ],
+        value='sleep_cycle',
+    )
+    graph = dcc.Graph(id='data-graph')
+    table = dash_table.DataTable(id='data-table-individual-view', style_table={'overflowX': 'scroll'})
+
+    return html.Div([dropdown, graph, table])
+
+@app.callback(
+    [Output('data-graph', 'figure'), Output('data-table-individual-view', 'data')],
+    [Input('graph-selector', 'value'), Input('calendar', 'date')],
+)
+def update_graph(selected_graph, selected_date):
+    if "-" in selected_date:
+        selected_date = selected_date.replace("-", "")
+    traces = []
+
+    if selected_graph == 'sleep_cycle':
+        sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
+        trace = go.Scatter(x=sleep_cycle_data['Timestamp'], y=sleep_cycle_data['label'], mode='lines+markers')
+        layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Label'})
+        traces = [trace]
+        table_data = sleep_cycle_data.to_dict('records')
+    elif selected_graph == 'mat_data':
+        mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
+        for channel in ['Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4']:
+            trace = go.Scatter(x=mat_data['Timestamp'], y=mat_data[channel], mode='lines', name=channel)
+            traces.append(trace)
+        layout = go.Layout(title='Mat Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
+        table_data = mat_data.to_dict('records')
+    elif selected_graph == 'para_monitor':
+        para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
+        for parameter in ['RESP', 'NIBP', 'ECG', 'SPO2', 'PR']:
+            trace = go.Scatter(x=para_monitor_data['Timestamp'], y=para_monitor_data[parameter], mode='lines', name=parameter)
+            traces.append(trace)
+        layout = go.Layout(title='Para Monitor Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
+        table_data = para_monitor_data.to_dict('records')
+    elif selected_graph == 'sleep_pose':
+        sleep_pose_data = pd.read_csv(f'data/{selected_date}/updated_pose.csv')
+        '''for pose in ['prone', 'supine', 'left side', 'right side','Empty Bed']:
+            filtered_data = sleep_pose_data[sleep_pose_data['Pose'] == pose]'''
+        trace = go.Scatter(x=sleep_pose_data['Timestamp'], y=sleep_pose_data['Pose'], mode='lines')
+        layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Pose'})
+        traces.append(trace)
+        
+        table_data = sleep_pose_data.to_dict('records')
+    else:
+        table_data = []
+
+    return {'data': traces, 'layout': layout}, table_data
+
+if __name__ == "__main__":
+    app.run_server(debug=True)
