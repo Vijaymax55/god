@@ -92,4 +92,5 @@ if __name__ == '__main__':
     #calling function for downloading mat data from aws
     #mat_data(data)
     #running the dashboard
-    run_dashboard(data)  
+    selected_date = run_dashboard(data)
+    print(f"Selected Date: {selected_date}") 

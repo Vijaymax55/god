@@ -111,8 +111,11 @@ def run_dashboard(root_folder):
             return {'display': 'none'}, None
 
     def one_view_layout(selected_date, nrm_date):
-        print(nrm_date)
-        print(selected_date)
+        '''print(nrm_date)
+        print(selected_date)'''
+        file_path = 'conf/share.txt'
+        with open(file_path, "w") as file:
+            file.write(selected_date)
         if "-" in selected_date:
             selected_date = selected_date.replace("-", "")
 
@@ -179,6 +182,9 @@ def run_dashboard(root_folder):
         return view_layout
 
     def individual_view_layout(selected_date):
+        file_path = 'conf/share.txt'
+        with open(file_path, "w") as file:
+            file.write(selected_date)
         if "-" in selected_date:
             selected_date = selected_date.replace("-", "")
 
@@ -207,6 +213,9 @@ def run_dashboard(root_folder):
         [Input('graph-selector', 'value'), Input('calendar', 'date')],
     )
     def update_graph(selected_graph, selected_date):
+        file_path = 'conf/share.txt'
+        with open(file_path, "w") as file:
+            file.write(selected_date)
         if "-" in selected_date:
             selected_date = selected_date.replace("-", "")
         traces = []
@@ -245,10 +254,11 @@ def run_dashboard(root_folder):
 
     if __name__ == "__main__":
         app.run_server(debug=True)
+    
+    return selected_date
 
-    return start_date
-# Example usage in main.py:
 if __name__ == '__main__':
     root_folder = r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data"  # Replace with the actual path
     selected_date = run_dashboard(root_folder)
+    
     print(f"Selected Date: {selected_date}")
