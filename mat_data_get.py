@@ -30,7 +30,6 @@ def download_data(data):
         objects = s3.list_objects(Bucket=s3_bucket_name, Prefix=f"{sid}")
         
         for obj in objects.get("Contents", []):
-            print(date_prefix, hour_prefix)
             key = obj["Key"]
             if os.path.basename(key).startswith(f"sleep_data_{date_prefix}_{hour_prefix}.csv"):
                 file_name = key.split("/")[-1]

@@ -1,9 +1,8 @@
 #pyright: reportMissingImports=warning
-
 import sys
 import os
 import datetime
-
+from dashboard_script import run_dashboard
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose')
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle')
 sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr')
@@ -14,7 +13,7 @@ repository_paths = [r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr",
 
 video_root = r"C:\Users\Amarjith CK\Videos\Mi_footage\xiaomi_camera_videos\607ea4ceec56"
 data = r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data"
-
+date=''
 # For creating folder in the root path
 def create_date_folder(base_path):
     current_date = datetime.datetime.now().strftime("%Y%m%d")
@@ -27,8 +26,8 @@ def create_date_folder(base_path):
     return folder_path
 
 #Runs the code for updating the local gits 
-from files_git import check_and_update_repository
-print(check_and_update_repository)
+'''from files_git import check_and_update_repository
+print(check_and_update_repository)'''
 
 #For runing the sleep pose camera code
 import sleep_pose_cam as spc
@@ -41,8 +40,7 @@ def cam(data):
     cam=spc.process_videos_in_directory(video_root,video_csv)
     print(cam)
 
-#for importing the dashboard script
-import dashboard_script as app
+
 
 #for using the sleep ring conversion to csv
 import SC_to_csv as scc
@@ -88,10 +86,10 @@ def mat_data(data):
 
 if __name__ == '__main__':
     #calling the function for creating the cam csv file
-    cam(data)
+    #cam(data)
     #calling function for creating sleep ring data
-    s_cycle(data)
+    #s_cycle(data)
     #calling function for downloading mat data from aws
-    mat_data(data)
+    #mat_data(data)
     #running the dashboard
-    app.run_server(debug=True)
+    run_dashboard(data)  
