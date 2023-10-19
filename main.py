@@ -3,17 +3,20 @@ import sys
 import os
 import datetime
 from dashboard_script import app
+import glob
+import accuracy_csv as ac_csv
+from conf.config import data_path,video_path
+sys.path.append(rf'{data_path}\sleep_pose')
+sys.path.append(rf'{data_path}\sleep_cycle')
+sys.path.append(rf'{data_path}\pr')
 
-sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose')
-sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle')
-sys.path.append(r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr')
+repository_paths = [rf"{data_path}\pr", 
+                    rf"{data_path}\sleep_pose", 
+                    rf"{data_path}\sleep_cycle"]
 
-repository_paths = [r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr", 
-                    r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose", 
-                    r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle"]
-
-video_root = r"C:\Users\Amarjith CK\Videos\Mi_footage\xiaomi_camera_videos\607ea4ceec56"
-data = r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data"
+video_root = rf"{video_path}"
+data = rf"{data_path}\data"
+folder_path = None
 
 # For creating folder in the root path
 def create_date_folder(base_path):
@@ -27,13 +30,43 @@ def create_date_folder(base_path):
     return folder_path
 
 #Runs the code for updating the local gits 
-from files_git import check_and_update_repository
-print(check_and_update_repository)
+from files_git import git_files
+import SC_preprocessing as scp
+import SC_model as scm
+def git_fil(repository_paths):
+    global folder_path
+    changes = git_files(repository_paths)
+    for change in changes:
+        if change.endswith("sleep_pose"):
+            repo="sleep_pose"
+            print("Changes detected in the 'sleep_pose' repository.")
+        elif change.endswith("sleep_cycle"):
+            repo="sleep_cycle"
+            sc_mat = os.path.join(folder_path, "sc_mat")
+            if not os.path.exists(sc_mat):
+                os.makedirs(sc_mat)
+            scp.pre_process_sleep_data(f'{folder_path}/sleep_ring',f'{folder_path}/mat_csv',sc_mat)
+            csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))
+            if not csv_files:
+                print("No CSV files found in the directory.")
+            else:
+                # Sort the CSV files by modification time (most recent first)
+                csv_files.sort(key=os.path.getmtime, reverse=True)
+                # Get the path of the latest CSV file
+                latest_csv_file = csv_files[0]
+            ac_sc = scm.sleep_model(latest_csv_file)
+            ac_csv.add_accuracy(repo,ac_sc,data)
+            print("Changes detected in the 'sleep_cycle' repository.")
+        elif change.endswith("pr"):
+            repo="presence"
+            print("Changes detected in the 'pr' repository.")
 
 #For runing the sleep pose camera code
 import sleep_pose_cam as spc
 def cam(data):
+    global folder_path
     video_csv = create_date_folder(data)
+    folder_path = video_csv
     video_csv = os.path.join(video_csv, "sleep_cam")
     if not os.path.exists(video_csv):
         os.makedirs(video_csv)
@@ -41,22 +74,30 @@ def cam(data):
     cam=spc.process_videos_in_directory(video_root,video_csv)
     print(cam)
 
-
-
 #for using the sleep ring conversion to csv
 import SC_to_csv as scc
 def s_cycle(data):
-    def get_latest_file_in_folder(folder_path):
-        sc_path = os.path.join(folder_path, 'sc')
+    def get_latest_file_in_folder(path):
+        sc_path = os.path.join(path, 'sc')
         if not os.path.exists(sc_path) or not os.path.isdir(sc_path):
             return None  # The 'sc' subfolder does not exist or is not a directory
-        files = [os.path.join(sc_path, file) for file in os.listdir(sc_path) if file.endswith('.png')]
-        if not files:
-            return None  # No PNG files in the 'sc' subfolder
-        # Sort the files by modification time (most recent first)
-        files.sort(key=os.path.getmtime, reverse=True)
-        # Get the path of the latest file
-        latest_file = files[0]
+
+        current_date = datetime.datetime.now().strftime("%Y%m%d")
+
+        # Filter files to find the one with a matching date in the filename
+        matching_files = [
+            os.path.join(sc_path, file) for file in os.listdir(sc_path)
+            if file.endswith('.png') and current_date in file
+        
+        ]
+        if not matching_files:
+            return None  # No PNG files with a matching date in the 'sc' subfolder
+
+        # Sort the matching files by modification time (most recent first)
+        matching_files.sort(key=os.path.getmtime, reverse=True)
+
+        # Get the path of the latest matching file
+        latest_file = matching_files[0]
         return latest_file
 
     latest_file = get_latest_file_in_folder(data)
@@ -64,7 +105,9 @@ def s_cycle(data):
     if latest_file:
         print("Latest file:", latest_file)
         def cycle(data):
+            global folder_path
             csv_path = create_date_folder(data)
+            folder_path=csv_path
             csv_path = os.path.join(csv_path, "sleep_ring")
             if not os.path.exists(csv_path):
                 os.makedirs(csv_path)
@@ -76,7 +119,9 @@ def s_cycle(data):
 
 import mat_data_get as mdg
 def mat_data(data):
+    global folder_path
     mat_csv = create_date_folder(data)
+    folder_path = mat_csv
     mat_csv = os.path.join(mat_csv, "mat_csv")
     if not os.path.exists(mat_csv):
         os.makedirs(mat_csv)
@@ -86,6 +131,7 @@ def mat_data(data):
 
 
 if __name__ == '__main__':
+    #git_fil(repository_paths)
     #calling the function for creating the cam csv file
     #cam(data)
     #calling function for creating sleep ring data

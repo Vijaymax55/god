@@ -8,9 +8,9 @@ import plotly.graph_objs as go
 import urllib.parse
 import datetime
 from dash import dash_table
-
+from main import data
 #from main import data
-root_folder = r'C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data'
+root_folder = data
 
 available_dates = [
         date for date in os.listdir(root_folder) if os.path.isdir(os.path.join(root_folder, date))
@@ -32,6 +32,8 @@ app.layout = html.Div([
         dbc.Button("One View", id='one-view-button', n_clicks=0, className="btn btn-lg"),
         html.Div(style={'width': '1cm'}),
         dbc.Button("Individual View", id='individual-view-button', n_clicks=0, className="btn btn-lg"),
+        html.Div(style={'width': '1cm'}),
+        dbc.Button("Accuracy", id='accuracy-button', n_clicks=0, className="btn btn-lg"),
     ], style={'display': 'flex', 'justify-content': 'center', 'align-items': 'center'}, className="mt-4"),
     html.Div([
         dcc.DatePickerSingle(
@@ -53,10 +55,10 @@ app.layout = html.Div([
 
 @app.callback(
     [Output('one-view-button', 'style'), Output('individual-view-button', 'style'), Output('button-state', 'data')],
-    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks')],
+    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks'), Input('accuracy-button', 'n_clicks')],
     [dash.dependencies.State('button-state', 'data')]
 )
-def update_button_state(one_view_clicks, individual_view_clicks, stored_data):
+def update_button_state(one_view_clicks, individual_view_clicks, accuracy_clicks, stored_data):
     if stored_data is None:
         stored_data = {'active_button': None}
     active_button = stored_data.get('active_button')
@@ -68,6 +70,10 @@ def update_button_state(one_view_clicks, individual_view_clicks, stored_data):
         stored_data['active_button'] = 'individual-view-button'
         one_view_color = 'blue'
         individual_view_color = 'green'
+    elif accuracy_clicks is not None and (active_button != 'accuracy-button' or active_button is None):
+        stored_data['active_button'] = 'accuracy-button'
+        one_view_color = 'blue'
+        individual_view_color = 'blue'
     else:
         if active_button == 'one-view-button':
             one_view_color = 'green'
@@ -84,8 +90,9 @@ def update_button_state(one_view_clicks, individual_view_clicks, stored_data):
 
 @app.callback(
     [Output('modal', 'style'), Output('view-content', 'children')],
-    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks'), Input('calendar', 'date')],
-    [dash.dependencies.State('button-state', 'data')]    )
+    [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks'), Input('accuracy-button', 'n_clicks'), Input('calendar', 'date')],
+    [dash.dependencies.State('button-state', 'data')]
+)
 def switch_view(one_view_clicks, individual_view_clicks, selected_date, stored_data):
     ctx = dash.callback_context
     if not ctx.triggered:
@@ -106,9 +113,27 @@ def switch_view(one_view_clicks, individual_view_clicks, selected_date, stored_d
             return {'display': 'block'}, None
         else:
             return {'display': 'none'}, individual_view_layout(formatted_date, selected_date)
+    elif ctx.triggered[0]['prop_id'] == 'accuracy-button.n_clicks':
+        return {'display': 'none'}, accuracy_layout()
     else:
         return {'display': 'none'}, None
+import glob
+def merge_csv_files_in_directory(directory):
+    # Get a list of CSV files in the directory
+    csv_files = glob.glob(os.path.join(directory, '*.csv'))
 
+    # Sort the CSV files based on their Unix timestamps in the file names
+    csv_files.sort(key=lambda x: int(x.split('_')[-1].split('.')[0]))
+
+    # Initialize an empty DataFrame to store the merged data
+    merged_df = pd.DataFrame()
+
+    # Read and merge the CSV files
+    for csv_file in csv_files:
+        data = pd.read_csv(csv_file)
+        merged_df = pd.concat([merged_df, data])
+
+    return merged_df
 def one_view_layout(selected_date, nrm_date):
     '''print(nrm_date)
     print(selected_date)'''
@@ -123,10 +148,10 @@ def one_view_layout(selected_date, nrm_date):
     formatted_date = date_obj.strftime("%Y-%m-%d")
     print(formatted_date)
 
-    sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
-    mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
-    para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
-    sleep_pose_data = pd.read_csv(f'data/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
+    sleep_cycle_data = pd.read_csv(f'{data}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
+    mat_data = merge_csv_files_in_directory(f'{data}/{selected_date}/mat_csv')
+    para_monitor_data = pd.read_csv(f'{data}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
+    sleep_pose_data = pd.read_csv(f'{data}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
 
     desired_columns = [
         'Timestamp', 'label', 'Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4',
@@ -180,17 +205,17 @@ def one_view_layout(selected_date, nrm_date):
 
     return view_layout
 
-def individual_view_layout(selected_date):
+def individual_view_layout(selected_date,nrm_date):
     file_path = 'conf/share.txt'
     with open(file_path, "w") as file:
         file.write(selected_date)
     if "-" in selected_date:
         selected_date = selected_date.replace("-", "")
 
-    sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
-    mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
-    para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
-    sleep_pose_data = pd.read_csv(f'data/{selected_date}/updated_pose.csv')
+    sleep_cycle_data = pd.read_csv(f'{data}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
+    mat_data = merge_csv_files_in_directory(f'{data}/{selected_date}/mat_csv')
+    para_monitor_data = pd.read_csv(f'{data}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
+    sleep_pose_data = pd.read_csv(f'{data}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
 
     dropdown = dcc.Dropdown(
         id='graph-selector',
@@ -206,11 +231,29 @@ def individual_view_layout(selected_date):
     table = dash_table.DataTable(id='data-table-individual-view', style_table={'overflowX': 'scroll'})
 
     return html.Div([dropdown, graph, table])
+def accuracy_layout():
+    accuracy_file_path = pd.read_csv(f'{data}/accuracy.csv')
+    table_data = accuracy_file_path.to_dict('records')
+    table = dash_table.DataTable(
+        id='data-table-one-view',
+        data=table_data,
+        style_table={'overflowX': 'scroll'},
+    )
+
+    container = html.Div([
+        table,
+    ], style={'margin': '20px'})
+
+    view_layout = html.Div([
+        container,
+    ])
+
+    return view_layout
 
 @app.callback(
     [Output('data-graph', 'figure'), Output('data-table-individual-view', 'data')],
     [Input('graph-selector', 'value'), Input('calendar', 'date')],    )
-def update_graph(selected_graph, selected_date):
+def update_graph(selected_graph, selected_date,nrm_date):
     file_path = 'conf/share.txt'
     with open(file_path, "w") as file:
         file.write(selected_date)
@@ -219,27 +262,27 @@ def update_graph(selected_graph, selected_date):
     traces = []
 
     if selected_graph == 'sleep_cycle':
-        sleep_cycle_data = pd.read_csv(f'data/{selected_date}/sleep_cycle.csv')
+        sleep_cycle_data = pd.read_csv(f'{data}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
         trace = go.Scatter(x=sleep_cycle_data['Timestamp'], y=sleep_cycle_data['label'], mode='lines+markers')
         layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Label'})
         traces = [trace]
         table_data = sleep_cycle_data.to_dict('records')
     elif selected_graph == 'mat_data':
-        mat_data = pd.read_csv(f'data/{selected_date}/mat_15.csv')
+        mat_data = merge_csv_files_in_directory(f'{data}/{selected_date}/mat_csv')
         for channel in ['Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4']:
             trace = go.Scatter(x=mat_data['Timestamp'], y=mat_data[channel], mode='lines', name=channel)
             traces.append(trace)
         layout = go.Layout(title='Mat Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
         table_data = mat_data.to_dict('records')
     elif selected_graph == 'para_monitor':
-        para_monitor_data = pd.read_csv(f'data/{selected_date}/roi_updated_data.csv')
+        para_monitor_data = pd.read_csv(f'{data}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
         for parameter in ['RESP', 'NIBP', 'ECG', 'SPO2', 'PR']:
             trace = go.Scatter(x=para_monitor_data['Timestamp'], y=para_monitor_data[parameter], mode='lines', name=parameter)
             traces.append(trace)
         layout = go.Layout(title='Para Monitor Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
         table_data = para_monitor_data.to_dict('records')
     elif selected_graph == 'sleep_pose':
-        sleep_pose_data = pd.read_csv(f'data/{selected_date}/updated_pose.csv')
+        sleep_pose_data = pd.read_csv(f'{data}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
         trace = go.Scatter(x=sleep_pose_data['Timestamp'], y=sleep_pose_data['Pose'], mode='lines')
         layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Pose'})
         traces.append(trace)
