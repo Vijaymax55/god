@@ -2,10 +2,11 @@
 import sys
 import os
 import datetime
+from conf.paths import data_path
 from dashboard_script import app
 import glob
 import accuracy_csv as ac_csv
-from conf.config import data_path,video_path
+from conf.config import video_path
 sys.path.append(rf'{data_path}\sleep_pose')
 sys.path.append(rf'{data_path}\sleep_cycle')
 sys.path.append(rf'{data_path}\pr')
@@ -22,7 +23,7 @@ folder_path = None
 def create_date_folder(base_path):
     current_date = datetime.datetime.now().strftime("%Y%m%d")
     
-    folder_path = os.path.join(base_path, current_date)
+    folder_path = os.path.join(base_path, current_date, "para_csv")
     
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
@@ -128,12 +129,31 @@ def mat_data(data):
     print(mat_csv)
     mat=mdg.download_data(mat_csv)
     print(mat)
+def move_file_to_date_folder(source_folder, destination_folder):
+    current_date = datetime.datetime.now().strftime("%Y%m%d")
+    filename_pattern = f"para_monitor_{current_date}.csv"
+    
+    # List files in the source folder
+    files = os.listdir(source_folder)
+    
+    # Find the file with the specified pattern
+    for file in files:
+        if file == filename_pattern:
+            source_path = os.path.join(source_folder, file)
+            destination_path = os.path.join(destination_folder, file)
+            
+            # Move the file to the destination folder
+            shutil.move(source_path, destination_path)
+            print(f"Moved {file} to {destination_folder}")
+            return
 
+    print(f"No file matching pattern '{filename_pattern}' found in {source_folder}")
 
 if __name__ == '__main__':
     #git_fil(repository_paths)
     #calling the function for creating the cam csv file
     #cam(data)
+    move_file_to_date_folder(rf'{data}/mods',rf'{data}/{folder_path}/para_csv')
     #calling function for creating sleep ring data
     #s_cycle(data)
     #calling function for downloading mat data from aws

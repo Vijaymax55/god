@@ -155,7 +155,7 @@ def one_view_layout(selected_date, nrm_date):
 
     desired_columns = [
         'Timestamp', 'label', 'Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4',
-        'RESP', 'NIBP', 'ECG', 'SPO2', 'PR', 'Pose', 'pixel_numer'
+        'RESP', 'Sistolic','Distolic', 'ECG', 'SPO2', 'PR', 'Pose', 'pixel_numer'
     ]
 
     merged_df = pd.merge(sleep_cycle_data, mat_data, on='Timestamp', how='inner')

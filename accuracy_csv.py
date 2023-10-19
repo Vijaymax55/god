@@ -3,7 +3,7 @@ import json
 import datetime
 
 def add_accuracy(repo,accu,data):
-    csv_file = f'{data}/accuracy.csv'
+    csv_file = f'{data}/mods/accuracy.csv'
     # Function to write a value to a specific row and column index in a CSV file
     def write_value(csv_file, row_index, col_index, value_to_write):
         # Read the existing data from the CSV file
