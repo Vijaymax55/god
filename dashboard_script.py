@@ -9,7 +9,7 @@ import urllib.parse
 import datetime
 from dash import dash_table
 from conf.paths import data_path
-#from main import data
+
 root_folder = f"{data_path}/data"
 
 available_dates = [
@@ -135,8 +135,6 @@ def merge_csv_files_in_directory(directory):
 
     return merged_df
 def one_view_layout(selected_date, nrm_date):
-    '''print(nrm_date)
-    print(selected_date)'''
     file_path = 'conf/share.txt'
     with open(file_path, "w") as file:
         file.write(selected_date)
@@ -154,13 +152,13 @@ def one_view_layout(selected_date, nrm_date):
     sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
 
     desired_columns = [
-        'Timestamp', 'label', 'Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4',
-        'RESP', 'Sistolic','Distolic', 'ECG', 'SPO2', 'PR', 'Pose', 'pixel_numer'
+        'Time', 'label', 'Chn_1', 'Chn_2', 'Chn_3', 'Chn_4',
+        'RESP', 'Sistolic','Distolic', 'ECG', 'SPO2', 'Pose'
     ]
 
-    merged_df = pd.merge(sleep_cycle_data, mat_data, on='Timestamp', how='inner')
-    merged_df = pd.merge(merged_df, para_monitor_data, on='Timestamp', how='inner')
-    merged_df = pd.merge(merged_df, sleep_pose_data, on='Timestamp', how='inner')
+    merged_df = pd.merge(sleep_cycle_data, mat_data, on='Time', how='inner')
+    merged_df = pd.merge(merged_df, para_monitor_data, on='Time', how='inner')
+    merged_df = pd.merge(merged_df, sleep_pose_data, on='Time', how='inner')
 
     merged_df = merged_df[desired_columns]
     table_data = merged_df.to_dict('records')
@@ -263,28 +261,28 @@ def update_graph(selected_graph, selected_date,nrm_date):
 
     if selected_graph == 'sleep_cycle':
         sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
-        trace = go.Scatter(x=sleep_cycle_data['Timestamp'], y=sleep_cycle_data['label'], mode='lines+markers')
-        layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Label'})
+        trace = go.Scatter(x=sleep_cycle_data['Time'], y=sleep_cycle_data['label'], mode='lines+markers')
+        layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Time'}, yaxis={'title': 'Label'})
         traces = [trace]
         table_data = sleep_cycle_data.to_dict('records')
     elif selected_graph == 'mat_data':
         mat_data = merge_csv_files_in_directory(f'{root_folder}/{selected_date}/mat_csv')
-        for channel in ['Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4']:
-            trace = go.Scatter(x=mat_data['Timestamp'], y=mat_data[channel], mode='lines', name=channel)
+        for channel in ['Chn_1', 'Chn_2', 'Chn_3', 'Chn_4']:
+            trace = go.Scatter(x=mat_data['Time'], y=mat_data[channel], mode='lines', name=channel)
             traces.append(trace)
-        layout = go.Layout(title='Mat Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
+        layout = go.Layout(title='Mat Data', xaxis={'title': 'Time'}, yaxis={'title': 'Value'})
         table_data = mat_data.to_dict('records')
     elif selected_graph == 'para_monitor':
         para_monitor_data = pd.read_csv(f'{root_folder}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
-        for parameter in ['RESP', 'NIBP', 'ECG', 'SPO2', 'PR']:
-            trace = go.Scatter(x=para_monitor_data['Timestamp'], y=para_monitor_data[parameter], mode='lines', name=parameter)
+        for parameter in ['RESP', 'ECG', 'SPO2', 'Sistolic','Distolic']:
+            trace = go.Scatter(x=para_monitor_data['Time'], y=para_monitor_data[parameter], mode='lines', name=parameter)
             traces.append(trace)
-        layout = go.Layout(title='Para Monitor Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
+        layout = go.Layout(title='Para Monitor Data', xaxis={'title': 'Time'}, yaxis={'title': 'Value'})
         table_data = para_monitor_data.to_dict('records')
     elif selected_graph == 'sleep_pose':
         sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
-        trace = go.Scatter(x=sleep_pose_data['Timestamp'], y=sleep_pose_data['Pose'], mode='lines')
-        layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Pose'})
+        trace = go.Scatter(x=sleep_pose_data['Time'], y=sleep_pose_data['Pose'], mode='lines')
+        layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Time'}, yaxis={'title': 'Pose'})
         traces.append(trace)
 
         table_data = sleep_pose_data.to_dict('records')
