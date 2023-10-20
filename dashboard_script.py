@@ -9,7 +9,7 @@ import urllib.parse
 import datetime
 from dash import dash_table
 from conf.paths import data_path
-
+import glob
 root_folder = f"{data_path}/data"
 
 available_dates = [
