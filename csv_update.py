@@ -12,10 +12,14 @@ def csv_acc_update(git_name,accu,data):
     # Define the row and column indices to modify
     if git_name == "sleep_cycle":
         row_index = 2
+    elif git_name =="sleep_pose":
+        row_index = 1
+    elif git_name == "pr":
+        row_index = 3
     column_index = v_no  # 0-based index for columns
 
     # New value to set
-    new_value = f' {current_date} :: accuracy:-{accu} '
+    new_value = f' {accu} '
 
     # Read the CSV data into a list
     data = []
@@ -34,4 +38,3 @@ def csv_acc_update(git_name,accu,data):
 
     print("Value added to the cell successfully.")
 
-csv_acc_update("sleep_cycle",5,r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\data")

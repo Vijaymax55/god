@@ -49,4 +49,3 @@ def git_files(repository_paths):
             changes.append(change)
     return changes  # Return the list of repository paths with changes
 
-git_files(repository_paths)

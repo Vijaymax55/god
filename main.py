@@ -18,25 +18,24 @@ repository_paths = [rf"{data_path}\pr",
 
 video_root = rf"{video_path}"
 data = rf"{data_path}\data"
-folder_path = None
-
+current_date = datetime.datetime.now().strftime("%Y%m%d")
+folder_path = os.path.join(data, current_date)
 # For creating folder in the root path
 def create_date_folder(base_path):
     current_date = datetime.datetime.now().strftime("%Y%m%d")
-    
-    folder_path = os.path.join(base_path, current_date, "para_csv")
+    current_folder = os.path.join(base_path, current_date)
+    folder_path = os.path.join(current_folder, "para_csv")
     
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
     
-    return folder_path
+    return current_folder
 
 #Runs the code for updating the local git file 
 #Also it checks and add new accuracy for everyday for each version
 from files_git import git_files
 import SC_preprocessing as scp
 import SC_model as scm
-
 def git_name_fil(repository_paths):
     global folder_path
     changes = git_files(repository_paths)
@@ -49,7 +48,7 @@ def git_name_fil(repository_paths):
             sc_mat = os.path.join(folder_path, "sc_mat")
             if not os.path.exists(sc_mat):
                 os.makedirs(sc_mat)
-            scp.pre_process_sleep_data(f'{folder_path}/sleep_ring',f'{folder_path}/mat_csv',sc_mat)
+            scp.pre_process_sleep_data(fr'{folder_path}\sleep_ring',fr'{folder_path}\mat_csv',sc_mat)
             csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))
             if not csv_files:
                 print("No CSV files found in the directory.")
@@ -64,24 +63,33 @@ def git_name_fil(repository_paths):
         elif change.endswith("pr"):
             repo="presence"
             print("Changes detected in the 'pr' repository.")
-        else:
-            for git_name in ["sleep_pose","sleep_cycle","pr"]:
-                if git_name == "sleep_cycle":
-                    sc_mat = os.path.join(folder_path, "sc_mat")
-                    if not os.path.exists(sc_mat):
-                        os.makedirs(sc_mat)
-                    scp.pre_process_sleep_data(f'{folder_path}/sleep_ring',f'{folder_path}/mat_csv',sc_mat)
-                    csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))            
-                    if not csv_files:
-                        print("No CSV files found in the directory.")
-                    else:
-                        # Sort the CSV files by modification time (most recent first)
-                        csv_files.sort(key=os.path.getmtime, reverse=True)
-                        # Get the path of the latest CSV file
-                        latest_csv_file = csv_files[0]
-                        ac_sc = scm.sleep_model(latest_csv_file)
-                        cu.csv_acc_update(git_name,ac_sc,data)                
-                        #For runing the sleep pose camera code
+import sleep_poses as sp
+import presence_decision_tree as pd
+def accuracy_cal(folder_path):
+    for git_name in ["sleep_pose","sleep_cycle","pr"]:
+        if git_name == "sleep_cycle":
+            sc_mat = os.path.join(folder_path, "sc_mat")
+            if not os.path.exists(sc_mat):
+                os.makedirs(sc_mat)
+            scp.pre_process_sleep_data(f'{folder_path}\sleep_ring',f'{folder_path}\mat_csv',sc_mat)
+            csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))            
+            if not csv_files:
+                print("No CSV files found in the directory.")
+            else:
+                # Sort the CSV files by modification time (most recent first)
+                csv_files.sort(key=os.path.getmtime, reverse=True)
+                # Get the path of the latest CSV file
+                latest_csv_file = csv_files[0]
+                ac_sc = scm.sleep_model(latest_csv_file)
+                cu.csv_acc_update(git_name,ac_sc,data)                
+                #For runing the sleep pose camera code
+        if git_name == "sleep_pose":
+            ac_sp=sp.sleep_model(f'{folder_path}\sleep_cam',f'{folder_path}\mat_csv')
+            cu.csv_acc_update(git_name,ac_sp,data)
+        if git_name == "pr":
+            ac_pr=pd.train(f'{folder_path}\sleep_cam',f'{folder_path}\mat_csv')
+            cu.csv_acc_update(git_name,ac_pr,data)
+
 import sleep_pose_cam as spc
 def cam(data):
     global folder_path
@@ -148,8 +156,9 @@ def mat_data(data):
     print(mat_csv)
     mat=mdg.download_data(mat_csv)
     print(mat)
+
 def move_file_to_date_folder(source_folder, destination_folder):
-    current_date = datetime.datetime.now().strftime("%Y%m%d")
+    current_date = datetime.datetime.now().strftime("%Y-%m-%d")
     filename_pattern = f"para_monitor_{current_date}.csv"
     
     # List files in the source folder
@@ -167,17 +176,21 @@ def move_file_to_date_folder(source_folder, destination_folder):
             return
 
     print(f"No file matching pattern '{filename_pattern}' found in {source_folder}")
-
+execution = True
 if __name__ == '__main__':
-    git_name_fil(repository_paths)
+    
     #calling the function for creating the cam csv file
-    cam(data)
-    move_file_to_date_folder(rf'{data}/mods',rf'{folder_path}/para_csv')
+    '''cam(data)
+    move_file_to_date_folder(rf'{data}\mods',rf'{folder_path}\para_csv')
     #calling function for creating sleep ring data
     s_cycle(data)
     #calling function for downloading mat data from aws
-    mat_data(data)
+    mat_data(data)'''
     #running the dashboard
-    app.run_server(debug=True)
+    #git_name_fil(repository_paths)
+    if execution:
+        accuracy_cal(folder_path)
+        execution = False
+    app.run_server(debug=False)
     print("hello")
     
