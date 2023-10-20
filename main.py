@@ -2,11 +2,12 @@
 import sys
 import os
 import datetime
-from conf.paths import data_path
+from conf.paths import data_path,video_path
 from dashboard_script import app
 import glob
 import accuracy_csv as ac_csv
-from conf.config import video_path
+import csv_update as cu
+import shutil
 sys.path.append(rf'{data_path}\sleep_pose')
 sys.path.append(rf'{data_path}\sleep_cycle')
 sys.path.append(rf'{data_path}\pr')
@@ -30,11 +31,13 @@ def create_date_folder(base_path):
     
     return folder_path
 
-#Runs the code for updating the local gits 
+#Runs the code for updating the local git file 
+#Also it checks and add new accuracy for everyday for each version
 from files_git import git_files
 import SC_preprocessing as scp
 import SC_model as scm
-def git_fil(repository_paths):
+
+def git_name_fil(repository_paths):
     global folder_path
     changes = git_files(repository_paths)
     for change in changes:
@@ -61,8 +64,24 @@ def git_fil(repository_paths):
         elif change.endswith("pr"):
             repo="presence"
             print("Changes detected in the 'pr' repository.")
-
-#For runing the sleep pose camera code
+        else:
+            for git_name in ["sleep_pose","sleep_cycle","pr"]:
+                if git_name == "sleep_cycle":
+                    sc_mat = os.path.join(folder_path, "sc_mat")
+                    if not os.path.exists(sc_mat):
+                        os.makedirs(sc_mat)
+                    scp.pre_process_sleep_data(f'{folder_path}/sleep_ring',f'{folder_path}/mat_csv',sc_mat)
+                    csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))            
+                    if not csv_files:
+                        print("No CSV files found in the directory.")
+                    else:
+                        # Sort the CSV files by modification time (most recent first)
+                        csv_files.sort(key=os.path.getmtime, reverse=True)
+                        # Get the path of the latest CSV file
+                        latest_csv_file = csv_files[0]
+                        ac_sc = scm.sleep_model(latest_csv_file)
+                        cu.csv_acc_update(git_name,ac_sc,data)                
+                        #For runing the sleep pose camera code
 import sleep_pose_cam as spc
 def cam(data):
     global folder_path
@@ -150,15 +169,15 @@ def move_file_to_date_folder(source_folder, destination_folder):
     print(f"No file matching pattern '{filename_pattern}' found in {source_folder}")
 
 if __name__ == '__main__':
-    #git_fil(repository_paths)
+    git_name_fil(repository_paths)
     #calling the function for creating the cam csv file
-    #cam(data)
-    move_file_to_date_folder(rf'{data}/mods',rf'{data}/{folder_path}/para_csv')
+    cam(data)
+    move_file_to_date_folder(rf'{data}/mods',rf'{folder_path}/para_csv')
     #calling function for creating sleep ring data
-    #s_cycle(data)
+    s_cycle(data)
     #calling function for downloading mat data from aws
-    #mat_data(data)
+    mat_data(data)
     #running the dashboard
-    #app.run_server(debug=True)
+    app.run_server(debug=True)
     print("hello")
     

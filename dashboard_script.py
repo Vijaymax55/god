@@ -8,9 +8,9 @@ import plotly.graph_objs as go
 import urllib.parse
 import datetime
 from dash import dash_table
-from main import data
+from conf.paths import data_path
 #from main import data
-root_folder = data
+root_folder = f"{data_path}/data"
 
 available_dates = [
         date for date in os.listdir(root_folder) if os.path.isdir(os.path.join(root_folder, date))

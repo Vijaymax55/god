@@ -79,13 +79,12 @@ def add_accuracy(repo,accu,data):
             add_new_column(csv_file, v_no)
             print(v_no)
             print(v)
-        value=f'{current_date}  {accu}'
+        value=f'{current_date} {accu}'
         write_value(csv_file, 3, v, value)
         
         with open("conf/variables.json", "w") as file:
             json.dump(loaded_data, file, indent=4)
 
 
-repo = "sleep_pose"
-add_accuracy(repo,5)
+
 
