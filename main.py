@@ -94,7 +94,7 @@ import sleep_pose_cam as spc
 def cam(data):
     global folder_path
     video_csv = create_date_folder(data)
-    folder_path = video_csv
+    #folder_path = video_csv
     video_csv = os.path.join(video_csv, "sleep_cam")
     if not os.path.exists(video_csv):
         os.makedirs(video_csv)
@@ -135,7 +135,7 @@ def s_cycle(data):
         def cycle(data):
             global folder_path
             csv_path = create_date_folder(data)
-            folder_path=csv_path
+            #folder_path=csv_path
             csv_path = os.path.join(csv_path, "sleep_ring")
             if not os.path.exists(csv_path):
                 os.makedirs(csv_path)
@@ -178,17 +178,16 @@ def move_file_to_date_folder(source_folder, destination_folder):
     print(f"No file matching pattern '{filename_pattern}' found in {source_folder}")
 execution = True
 if __name__ == '__main__':
-    
-    #calling the function for creating the cam csv file
-    '''cam(data)
-    move_file_to_date_folder(rf'{data}\mods',rf'{folder_path}\para_csv')
-    #calling function for creating sleep ring data
-    s_cycle(data)
-    #calling function for downloading mat data from aws
-    mat_data(data)'''
-    #running the dashboard
-    #git_name_fil(repository_paths)
     if execution:
+        #calling the function for creating the cam csv file
+        cam(data)
+        move_file_to_date_folder(rf'{data}\mods',rf'{folder_path}\para_csv')
+        #calling function for creating sleep ring data
+        s_cycle(data)
+        #calling function for downloading mat data from aws
+        mat_data(data)
+        #running the dashboard
+        git_name_fil(repository_paths)
         accuracy_cal(folder_path)
         execution = False
     app.run_server(debug=False)
