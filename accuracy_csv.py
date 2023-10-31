@@ -84,7 +84,3 @@ def add_accuracy(repo,accu,data):
         
         with open("conf/variables.json", "w") as file:
             json.dump(loaded_data, file, indent=4)
-
-
-
-

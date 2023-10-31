@@ -10,7 +10,9 @@ import datetime
 from dash import dash_table
 from conf.paths import data_path
 import glob
-root_folder = f"{data_path}/data"
+import json  # Import the json module
+
+root_folder = f"{data_path}"
 
 available_dates = [
         date for date in os.listdir(root_folder) if os.path.isdir(os.path.join(root_folder, date))
@@ -51,7 +53,16 @@ app.layout = html.Div([
         html.Div(id='modal-content', className='modal-content', children=[
             html.Span('Please choose a date before continuing.', className='close', id='close-modal'),
     ]),
-    ]),    ])
+    ]),    
+    dcc.Loading(
+        id="loading",
+        type="default",
+        fullscreen=True,
+        children=[
+            html.Div(id='view-content')
+        ]
+    )
+])
 
 @app.callback(
     [Output('one-view-button', 'style'), Output('individual-view-button', 'style'), Output('button-state', 'data')],
@@ -91,20 +102,27 @@ def update_button_state(one_view_clicks, individual_view_clicks, accuracy_clicks
 @app.callback(
     [Output('modal', 'style'), Output('view-content', 'children')],
     [Input('one-view-button', 'n_clicks'), Input('individual-view-button', 'n_clicks'), Input('accuracy-button', 'n_clicks'), Input('calendar', 'date')],
-    [dash.dependencies.State('button-state', 'data')],prevent_initial_call=True
+    [dash.dependencies.State('button-state', 'data')],
+    prevent_initial_call=True
 )
 def switch_view(one_view_clicks, individual_view_clicks, accuracy_clicks, selected_date, stored_data):
     ctx = dash.callback_context
     if not ctx.triggered:
         return {'display': 'none'}, None
 
+    with open("conf/variables.json", "r") as j_file:
+        loaded_data = json.load(j_file)
+
     nrm_date = selected_date.replace("-", "") if selected_date else None
+    loaded_data["selected_date"] = nrm_date
+    with open("conf/variables.json", "w") as file:
+        json.dump(loaded_data, file, indent=4)
 
     if ctx.triggered[0]['prop_id'] == 'one-view-button.n_clicks':
         if not selected_date:
             return {'display': 'block'}, None
         else:
-            return {'display': 'none'}, one_view_layout(nrm_date,selected_date)
+            return {'display': 'none'}, one_view_layout(nrm_date, selected_date)
     elif ctx.triggered[0]['prop_id'] == 'individual-view-button.n_clicks':
         if not selected_date:
             return {'display': 'block'}, None
@@ -113,7 +131,7 @@ def switch_view(one_view_clicks, individual_view_clicks, accuracy_clicks, select
     elif ctx.triggered[0]['prop_id'] == 'accuracy-button.n_clicks':
         return {'display': 'none'}, accuracy_layout()
     else:
-        return {'display': 'none'}, None
+        return {'display': 'none'}, None  
 
 
 #for merging all the files present in the specified folder by looking at folder name
@@ -133,73 +151,81 @@ def merge_csv_files_in_directory(directory):
         merged_df = pd.concat([merged_df, data])
 
     return merged_df
+import execution
 def one_view_layout(selected_date, nrm_date):
-    file_path = 'conf/share.txt'
-    with open(file_path, "w") as file:
-        file.write(selected_date)
-    if "-" in selected_date:
-        selected_date = selected_date.replace("-", "")
+    execute =  execution.exe(nrm_date)
+    if execute:
+        if "-" in selected_date:
+            selected_date = selected_date.replace("-", "")
 
-    date_obj = datetime.datetime.strptime(selected_date, "%Y%m%d")
-    # Format the date object as "YYYY-MM-DD"
-    formatted_date = date_obj.strftime("%Y-%m-%d")
-    '''print(formatted_date)
-    print(nrm_date)'''
-    sleep_cycle_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_ring\sleep_cycle_{nrm_date}.csv')
-    mat_data = merge_csv_files_in_directory(fr'{root_folder}\{selected_date}\mat_csv')
-    para_monitor_data = pd.read_csv(fr'{root_folder}\{selected_date}\para_csv\para_monitor_{nrm_date}.csv')
-    sleep_pose_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_cam\sleep_pose_{nrm_date}.csv')
+        date_obj = datetime.datetime.strptime(selected_date, "%Y%m%d")
+        # Format the date object as "YYYY-MM-DD"
+        formatted_date = date_obj.strftime("%Y-%m-%d")
+        '''print(formatted_date)
+        print(nrm_date)'''
+        sleep_cycle_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_ring\sleep_cycle_{nrm_date}.csv')
+        mat_data = merge_csv_files_in_directory(fr'{root_folder}\{selected_date}\mat_csv')
+        #para_monitor_data = pd.read_csv(fr'{root_folder}\{selected_date}\para_csv\para_monitor_{nrm_date}.csv')
+        sleep_pose_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_cam\sleep_pose_{nrm_date}.csv')
 
-    desired_columns = [
-        'Time', 'label', 'Chn_1', 'Chn_2', 'Chn_3', 'Chn_4',
-        'RESP', 'Sistolic','Distolic', 'ECG', 'SPO2', 'Pose'
-    ]
+        '''desired_columns = [
+            'Time', 'label', 'Chn_1', 'Chn_2', 'Chn_3', 'Chn_4',
+            'RESP', 'Sistolic','Distolic', 'ECG', 'SPO2', 'Pose'
+        ]'''
+        desired_columns = ['Time', 'label', 'Chn_1', 'Chn_2', 'Chn_3', 'Chn_4','Pose']
 
-    merged_df1 = pd.merge( mat_data,sleep_cycle_data, on='Time', how='inner')
-    merged_df1 = pd.merge(merged_df1, para_monitor_data, on='Time', how='inner')
-    merged_df1 = pd.merge(merged_df1, sleep_pose_data, on='Time', how='inner')
+        merged_df1 = pd.merge( mat_data,sleep_cycle_data, on='Time', how='inner')
+        #merged_df1 = pd.merge(merged_df1, para_monitor_data, on='Time', how='inner')
+        merged_df1 = pd.merge(merged_df1, sleep_pose_data, on='Time', how='inner')
 
-    merged_df1 = merged_df1[desired_columns]
-    table_data = merged_df1.to_dict('records')
-    csv_string = merged_df1.to_csv(index=False, encoding='utf-8')
-    csv_data = "data:text/csv;charset=utf-8," + urllib.parse.quote(csv_string)
+        merged_df1 = merged_df1[desired_columns]
+        table_data = merged_df1.to_dict('records')
+        csv_string = merged_df1.to_csv(index=False, encoding='utf-8')
+        csv_data = "data:text/csv;charset=utf-8," + urllib.parse.quote(csv_string)
 
-    download_button = html.Div(
-        html.A(
-            "Download CSV",
-            href=csv_data,
-            download="combined_data.css",
-            style={
-                'background-color': '#007BFF',
-                'color': 'white',
-                'border': '1px solid #0056b3',
-                'padding': '10px 20px',
-                'margin': '20px',
-                'text-decoration': 'none',
-                'border-radius': '5px',
-                'display': 'inline-block',
-                'cursor': 'pointer'
-            }
-        ),
-        style={'text-align': 'center'}
+        download_button = html.Div(
+            html.A(
+                "Download CSV",
+                href=csv_data,
+                download="combined_data.css",
+                style={
+                    'background-color': '#007BFF',
+                    'color': 'white',
+                    'border': '1px solid #0056b3',
+                    'padding': '10px 20px',
+                    'margin': '20px',
+                    'text-decoration': 'none',
+                    'border-radius': '5px',
+                    'display': 'inline-block',
+                    'cursor': 'pointer'
+                }
+            ),
+            style={'text-align': 'center'}
+        )
+
+        table = dash_table.DataTable(
+            id='data-table-one-view',
+            data=table_data,
+            style_table={'overflowX': 'scroll'},
+        )
+
+        container = html.Div([
+            download_button,
+            table,
+        ], style={'margin': '20px'})
+
+        view_layout = html.Div([
+            container,
+        ])
+
+        return view_layout
+    return dcc.Loading(
+        type="default",
+        fullscreen=True,
+        children=[
+            html.Div("Loading...")  # Display a loading message
+        ]
     )
-
-    table = dash_table.DataTable(
-        id='data-table-one-view',
-        data=table_data,
-        style_table={'overflowX': 'scroll'},
-    )
-
-    container = html.Div([
-        download_button,
-        table,
-    ], style={'margin': '20px'})
-
-    view_layout = html.Div([
-        container,
-    ])
-
-    return view_layout
 
 
 
