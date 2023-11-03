@@ -5,5 +5,5 @@ Paste the conf folder which contains all the data like the path and configuratio
 file for the s3 bucket.
 After adding the file, execute dashboard_script.py
 # Folder Structure
-![alt text](folder\folder_path.png)
+![alt text](https://github.com/blusim/god/blob/e931718a8f9ba1c4a20ca67396faa1020b168854/folder/folder_path.png)
  
