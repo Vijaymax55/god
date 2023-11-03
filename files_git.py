@@ -1,8 +1,8 @@
 import os
 import git
-
+from conf.paths import repo_path
 # List of repositories (directory paths) to monitor
-repository_paths = [r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\pr", r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_pose", r"C:\Users\Amarjith CK\Documents\Blusim\Git-repos\sleep_cycle"]
+repository_paths = [rf"{repo_path}\pr", rf"{repo_path}\sleep_pose", rf"{repo_path}\sleep_cycle"]
 
 # Function to check for changes in a repository and update the local main branch
 def git_files(repository_paths):
