@@ -12,3 +12,15 @@ Required Libraries for Dashboard:
 11. conf.paths: A custom module used to import paths for data.
 12. glob: A module for file and directory matching using patterns.
 13. json: A module for working with JSON data.
+
+Required Libraries for exacution file:
+1. os: The operating system module for working with file paths and directories.
+2. datetime: A module for working with dates and times.
+3. dashboard_script: It appears to be a custom Python script/module, possibly containing Dash application components.
+4. glob: A module for file and directory matching using patterns.
+5. shutil: A module for file operations and directory operations.
+6. json: A module for working with JSON data.
+7. conf.paths: A custom module used to import paths for data. It's not a standard Python library and seems to be project-specific.
+8. sys: A standard module providing access to variables maintained by the interpreter and functions that interact with the interpreter.
+
+
