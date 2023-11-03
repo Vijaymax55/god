@@ -1,0 +1,14 @@
+Required Libraries for Dashboard:
+1. dash: A Python web application framework used for building interactive web applications.
+2. dash.dcc and dash.html: Components of the Dash framework for creating web interfaces.
+3. dash.dependencies: Used for defining callbacks that update components in response to user actions.
+4. dash_bootstrap_components: A library for integrating Bootstrap components into Dash applications.
+5. os: The operating system module for working with file paths and directories.
+6. pandas: A data manipulation and analysis library for working with structured data.
+7. plotly.graph_objs: Part of the Plotly library for creating interactive and customizable graphs and plots.
+8. urllib.parse: A module for URL parsing and manipulation.
+9. datetime: A module for working with dates and times.
+10. dash.dash_table: A component for displaying interactive tables in Dash applications.
+11. conf.paths: A custom module used to import paths for data.
+12. glob: A module for file and directory matching using patterns.
+13. json: A module for working with JSON data.
