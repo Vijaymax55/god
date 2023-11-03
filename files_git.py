@@ -48,4 +48,3 @@ def git_files(repository_paths):
         if change is not None:  # Only add the path to the list if a change was detected
             changes.append(change)
     return changes  # Return the list of repository paths with changes
-
