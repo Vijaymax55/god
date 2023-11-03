@@ -129,7 +129,7 @@ def accuracy(date):
     for git_name in ["sleep_pose","sleep_cycle","presence"]:
         if git_name == "sleep_cycle":
             sc_mat = os.path.join(data_path,date, "sc_mat")
-            scp.pre_process_sleep_data(f'{data_path}\{date}\sleep_cycle',f'{data_path}\{date}\mat_csv',sc_mat)
+            scp.pre_process_sleep_data(f'{data_path}\{date}',f'{data_path}\{date}\mat_csv',sc_mat)
             csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))            
             if not csv_files:
                 print("No CSV files found in the directory.")
@@ -142,12 +142,12 @@ def accuracy(date):
                 acc_csv=ac.add_accuracy(date,f"{data_path}/{date}",git_name,ac_sc)
                 print(acc_csv)
         if git_name == "sleep_pose":
-            ac_sp=sp.sleep_model(f'{data_path}\{date}\sleep_pose',f'{data_path}\{date}\mat_csv')
+            ac_sp=sp.sleep_model(f'{data_path}\{date}',f'{data_path}\{date}\mat_csv')
             
-            ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_sp)
+            ac.add_accuracy(date,f"{data_path}/{date}",git_name,ac_sp)
         if git_name == "presence":
-            ac_pr=pd.train(f'{data_path}\{date}\sleep_pose',f'{data_path}\{date}\mat_csv')
-            ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_pr)
+            ac_pr=pd.train(f'{data_path}\{date}',f'{data_path}\{date}\mat_csv')
+            ac.add_accuracy(date,f"{data_path}/{date}",git_name,ac_pr)
             
 def s_cycle(date):
     data = data_path
