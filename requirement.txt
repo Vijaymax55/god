@@ -1,26 +1,45 @@
-Required Libraries for Dashboard:
-1. dash: A Python web application framework used for building interactive web applications.
-2. dash.dcc and dash.html: Components of the Dash framework for creating web interfaces.
-3. dash.dependencies: Used for defining callbacks that update components in response to user actions.
-4. dash_bootstrap_components: A library for integrating Bootstrap components into Dash applications.
-5. os: The operating system module for working with file paths and directories.
-6. pandas: A data manipulation and analysis library for working with structured data.
-7. plotly.graph_objs: Part of the Plotly library for creating interactive and customizable graphs and plots.
-8. urllib.parse: A module for URL parsing and manipulation.
-9. datetime: A module for working with dates and times.
-10. dash.dash_table: A component for displaying interactive tables in Dash applications.
-11. conf.paths: A custom module used to import paths for data.
-12. glob: A module for file and directory matching using patterns.
-13. json: A module for working with JSON data.
+#Required Libraries for Dashboard:
 
-Required Libraries for exacution file:
-1. os: The operating system module for working with file paths and directories.
-2. datetime: A module for working with dates and times.
-3. dashboard_script: It appears to be a custom Python script/module, possibly containing Dash application components.
-4. glob: A module for file and directory matching using patterns.
-5. shutil: A module for file operations and directory operations.
-6. json: A module for working with JSON data.
-7. conf.paths: A custom module used to import paths for data. It's not a standard Python library and seems to be project-specific.
-8. sys: A standard module providing access to variables maintained by the interpreter and functions that interact with the interpreter.
+# Dash Web Application Framework and Components
+dash==2.0.0
+dash-daq==0.6.1
+dash-bootstrap-components==0.16.1
+
+# Data Manipulation and Analysis
+pandas==1.3.3
+
+# Plotting and Visualization
+plotly==5.3.1
+
+# Operating System and File Handling
+os-sys
+
+# URL Parsing and Manipulation
+urllib3==1.26.7
+
+# Date and Time Handling
+DateTime==4.2
+
+# Dash Table for Interactive Tables
+dash-dash-table==4.14.1
+
+# JSON Data Handling
+simplejson==3.17.2
+
+# Additional Libraries (if needed)
+# Include any other libraries required for your specific project
+
+
+
+#Required Libraries for exacution file:
+
+# Python Environment
+python==3.8  # Specify your preferred Python version
+
+# Libraries and Modules
+dash==2.0.0  # Web application framework
+dash-bootstrap-components==0.16.1  # Styling components for Dash
+plotly==5.3.1  # Interactive graphing library
+pandas==1.3.3  # Data manipulation and analysis library
 
 
