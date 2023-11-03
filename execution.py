@@ -31,7 +31,7 @@ def create_date_folder(date):
     folder_path = os.path.join(data_path, date)
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
-        for i in ['mat_csv','vitals_csv','sc_mat','sleep_pose','sleep_cycle','accuracy_prediction']:
+        for i in ['mat_csv','sleep_pose','sleep_cycle']:
             data_folder = os.path.join(folder_path,i)
             os.makedirs(data_folder)
         exe(date)
@@ -44,7 +44,7 @@ def exe(date):
         if os.path.exists(date_folder_path) and os.path.isdir(date_folder_path):
             print(f"Folder '{date}' exists in '{data_path}'.")
             git_name_fil(repository_paths)
-            for i in ['mat_csv','vitals_csv','sc_mat','sleep_pose','sleep_cycle','accuracy_prediction']:
+            for i in ['mat_csv','sleep_pose','sleep_cycle']:
                 data_folder_path = os.path.join(date_folder_path,i)
                 if not os.path.exists(data_folder_path) or not any(f.endswith('.csv') for f in os.listdir(data_folder_path)):
                     if not os.path.exists(data_folder_path):    
@@ -84,9 +84,19 @@ def git_name_fil(repository_paths):
                 json.dump(loaded_data, file, indent=4)
     print(changes)
 
+def custom_ignore(src, names):
+    existing_files = set(os.listdir(src))
+    return set(names) & existing_files
+
+def is_sleep_pose_large_enough(folder_path):
+    file_path = os.path.join(folder_path, "sleep_pose.csv")
+    if os.path.exists(file_path) and os.path.getsize(file_path) > 5120:  # 5KB
+        return True
+    return False
+
 def cam(date):
     matching_folders = []
-    process=[]
+    process = []
     date_obj = datetime.datetime.strptime(date, "%Y%m%d")
     previous_day = date_obj - datetime.timedelta(days=1)
     
@@ -94,9 +104,10 @@ def cam(date):
     previous_day_str = previous_day.strftime("%Y%m%d")
     current_date_str = date
     
-    # Convert 09:00 to a datetime object for comparison
+    # Convert 21:00 to an integer
     start_time = int(21)
     end_time = int(9)
+    
     # Iterate through subfolders in video_paths
     for folder_name in os.listdir(video_path):
         folder_path = os.path.join(video_path, folder_name)
@@ -118,12 +129,21 @@ def cam(date):
     # Copy matching folders to the destination path
     for folder in matching_folders:
         destination_folder = os.path.join(data_path, date, "sleep_pose", os.path.basename(folder))
-        shutil.copytree(folder, destination_folder)
-
+        
+        # Check if the destination folder already exists, and if it does, skip the copying
+        if not os.path.exists(destination_folder):
+            shutil.copytree(folder, destination_folder, ignore=custom_ignore)
+        else:
+            print(f"Folder '{destination_folder}' already exists. Skipping copy.")
+    
     for folder in matching_folders:
-        process.append(folder)
+        if is_sleep_pose_large_enough(folder):
+            process.append(folder)
+        else:
+            print(f"Folder '{folder}' does not contain a large enough 'sleep_pose.csv' file. Skipping processing.")
+
     cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date), date)
-    #print(cam_result)
+    print(cam_result)
 
 def accuracy(date):
     for git_name in ["sleep_pose","sleep_cycle","presence"]:
