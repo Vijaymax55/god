@@ -47,7 +47,7 @@ app.layout = html.Div([
         )
     ], style={'display': 'flex', 'justify-content': 'center', 'align-items': 'center'}, className="mt-4"),
 
-    html.Div(id='view-content'),
+    
 
     html.Div(id='modal', style={'display': 'none'}, children=[
         html.Div(id='modal-content', className='modal-content', children=[
@@ -325,4 +325,4 @@ def update_graph(selected_graph, selected_date):
     return {'data': traces, 'layout': layout}, table_data
 
 if __name__ == "__main__":
-    app.run_server(debug=False)
+    app.run_server(debug=True)
