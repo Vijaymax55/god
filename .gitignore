@@ -5,6 +5,7 @@ __pycache__/
 conf/
 old/
 data/
+repo_code/
 # C extensions
 *.so
 
