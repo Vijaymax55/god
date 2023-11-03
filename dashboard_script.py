@@ -294,16 +294,16 @@ def update_graph(selected_graph, selected_date):
     print(nrm_date)
     if selected_graph == 'sleep_cycle':
         sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
-        trace = go.Scatter(x=sleep_cycle_data['Timestamp'], y=sleep_cycle_data['label'], mode='lines+markers')
-        layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Label'})
+        trace = go.Scatter(x=sleep_cycle_data['Time'], y=sleep_cycle_data['label'], mode='lines+markers')
+        layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Time'}, yaxis={'title': 'Label'})
         traces = [trace]
         table_data = sleep_cycle_data.to_dict('records')
     elif selected_graph == 'mat_data':
         mat_data = merge_csv_files_in_directory(f'{root_folder}/{selected_date}/mat_csv')
-        for channel in ['Raw_Value_ch1', 'Raw_Value_ch2', 'Raw_Value_ch3', 'Raw_Value_ch4']:
-            trace = go.Scatter(x=mat_data['Timestamp'], y=mat_data[channel], mode='lines', name=channel)
+        for channel in ['Chn_1', 'Chn_2', 'Chn_3', 'Chn_4']:
+            trace = go.Scatter(x=mat_data['Time'], y=mat_data[channel], mode='lines', name=channel)
             traces.append(trace)
-        layout = go.Layout(title='Mat Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
+        layout = go.Layout(title='Mat Data', xaxis={'title': 'Time'}, yaxis={'title': 'Value'})
         table_data = mat_data.to_dict('records')
     #elif selected_graph == 'para_monitor':
     #    para_monitor_data = pd.read_csv(f'{root_folder}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
@@ -314,8 +314,8 @@ def update_graph(selected_graph, selected_date):
     #    table_data = para_monitor_data.to_dict('records')
     elif selected_graph == 'sleep_pose':
         sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
-        trace = go.Scatter(x=sleep_pose_data['Timestamp'], y=sleep_pose_data['Pose'], mode='lines')
-        layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Pose'})
+        trace = go.Scatter(x=sleep_pose_data['Time'], y=sleep_pose_data['Pose'], mode='lines')
+        layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Time'}, yaxis={'title': 'Pose'})
         traces.append(trace)
 
         table_data = sleep_pose_data.to_dict('records')
