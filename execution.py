@@ -140,10 +140,8 @@ def cam(date):
         if is_sleep_pose_large_enough(folder):
             process.append(folder)
         else:
-            print(f"Folder '{folder}' does not contain a large enough 'sleep_pose.csv' file. Skipping processing.")
-
-    cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date), date)
-    print(cam_result)
+            cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date), date)
+            print(cam_result)
 
 def accuracy(date):
     for git_name in ["sleep_pose","sleep_cycle","presence"]:
