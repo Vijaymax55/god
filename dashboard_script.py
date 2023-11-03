@@ -163,10 +163,10 @@ def one_view_layout(selected_date, nrm_date):
         formatted_date = date_obj.strftime("%Y-%m-%d")
         '''print(formatted_date)
         print(nrm_date)'''
-        sleep_cycle_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_ring\sleep_cycle_{nrm_date}.csv')
+        sleep_cycle_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_cycle\sleep_cycle_{nrm_date}.csv')
         mat_data = merge_csv_files_in_directory(fr'{root_folder}\{selected_date}\mat_csv')
         #para_monitor_data = pd.read_csv(fr'{root_folder}\{selected_date}\para_csv\para_monitor_{nrm_date}.csv')
-        sleep_pose_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_cam\sleep_pose_{nrm_date}.csv')
+        sleep_pose_data = pd.read_csv(fr'{root_folder}\{selected_date}\sleep_pose\sleep_pose_{nrm_date}.csv')
 
         '''desired_columns = [
             'Time', 'label', 'Chn_1', 'Chn_2', 'Chn_3', 'Chn_4',
@@ -238,10 +238,10 @@ def individual_view_layout(selected_date):
     date_obj = datetime.datetime.strptime(selected_date, "%Y%m%d")
     # Format the date object as "YYYY-MM-DD"
     nrm_date = date_obj.strftime("%Y-%m-%d")
-    sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
+    sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cycle/sleep_cycle_{nrm_date}.csv')
     mat_data = merge_csv_files_in_directory(f'{root_folder}/{selected_date}/mat_csv')
     #para_monitor_data = pd.read_csv(f'{root_folder}/{selected_date}/para_csv/para_monitor_{nrm_date}.csv')
-    sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
+    sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_pose/sleep_pose_{nrm_date}.csv')
 
     dropdown = dcc.Dropdown(
         id='graph-selector',
@@ -261,7 +261,7 @@ def individual_view_layout(selected_date):
 def accuracy_layout(date):
     if "-" in date:
         date = date.replace("-", "")
-    accuracy_file_path = pd.read_csv(rf'{root_folder}\{date}\acc_csv\accuracy.csv')
+    accuracy_file_path = pd.read_csv(rf'{root_folder}\{date}\accuracy_prediction\accuracy.csv')
     table_data = accuracy_file_path.to_dict('records')
     table = dash_table.DataTable(
         id='data-table-one-view',
@@ -293,7 +293,7 @@ def update_graph(selected_graph, selected_date):
     print(selected_date)
     print(nrm_date)
     if selected_graph == 'sleep_cycle':
-        sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_ring/sleep_cycle_{nrm_date}.csv')
+        sleep_cycle_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cycle/sleep_cycle_{nrm_date}.csv')
         trace = go.Scatter(x=sleep_cycle_data['Time'], y=sleep_cycle_data['label'], mode='lines+markers')
         layout = go.Layout(title='Sleep Cycle', xaxis={'title': 'Time'}, yaxis={'title': 'Label'})
         traces = [trace]
@@ -313,7 +313,7 @@ def update_graph(selected_graph, selected_date):
     #   layout = go.Layout(title='Para Monitor Data', xaxis={'title': 'Timestamp'}, yaxis={'title': 'Value'})
     #    table_data = para_monitor_data.to_dict('records')
     elif selected_graph == 'sleep_pose':
-        sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_cam/sleep_pose_{nrm_date}.csv')
+        sleep_pose_data = pd.read_csv(f'{root_folder}/{selected_date}/sleep_pose/sleep_pose_{nrm_date}.csv')
         trace = go.Scatter(x=sleep_pose_data['Time'], y=sleep_pose_data['Pose'], mode='lines')
         layout = go.Layout(title='Sleep Pose', xaxis={'title': 'Time'}, yaxis={'title': 'Pose'})
         traces.append(trace)

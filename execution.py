@@ -31,7 +31,7 @@ def create_date_folder(date):
     folder_path = os.path.join(data_path, date)
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
-        for i in ['mat_csv','vitals_csv','sc_mat','sleep_cam','sleep_ring','acc_csv']:
+        for i in ['mat_csv','vitals_csv','sc_mat','sleep_pose','sleep_cycle','accuracy_prediction']:
             data_folder = os.path.join(folder_path,i)
             os.makedirs(data_folder)
         exe(date)
@@ -44,7 +44,7 @@ def exe(date):
         if os.path.exists(date_folder_path) and os.path.isdir(date_folder_path):
             print(f"Folder '{date}' exists in '{data_path}'.")
             git_name_fil(repository_paths)
-            for i in ['mat_csv','vitals_csv','sc_mat','sleep_cam','sleep_ring','acc_csv']:
+            for i in ['mat_csv','vitals_csv','sc_mat','sleep_pose','sleep_cycle','accuracy_prediction']:
                 data_folder_path = os.path.join(date_folder_path,i)
                 if not os.path.exists(data_folder_path) or not any(f.endswith('.csv') for f in os.listdir(data_folder_path)):
                     if not os.path.exists(data_folder_path):    
@@ -52,11 +52,11 @@ def exe(date):
                     if not any(f.endswith('.csv') for f in os.listdir(data_folder_path)):
                         if i == "mat_csv" :
                             mat_csv(date)
-                        if i == "sleep_cam":
+                        if i == "sleep_pose":
                             cam(date)
-                        if i =="acc_csv":
+                        if i =="accuracy_prediction":
                             accuracy(date)
-                        if i == "sleep_ring":
+                        if i == "sleep_cycle":
                             s_cycle(date)
                     else:
                         print(f"Folder '{date_folder_path}/{i}' does have a CSV file.")
@@ -86,21 +86,50 @@ def git_name_fil(repository_paths):
 
 def cam(date):
     matching_folders = []
+    process=[]
+    date_obj = datetime.datetime.strptime(date, "%Y%m%d")
+    previous_day = date_obj - datetime.timedelta(days=1)
+    
+    # Generate date strings for the previous day and current date
+    previous_day_str = previous_day.strftime("%Y%m%d")
+    current_date_str = date
+    
+    # Convert 09:00 to a datetime object for comparison
+    start_time = int(21)
+    end_time = int(9)
     # Iterate through subfolders in video_paths
     for folder_name in os.listdir(video_path):
         folder_path = os.path.join(video_path, folder_name)
 
         # Check if the subfolder name starts with the specified date
-        if folder_name.startswith(date) and os.path.isdir(folder_path):
-            matching_folders.append(folder_path)
-    cam = spc.process_videos_in_directory(matching_folders,f"{data_path}/{date}/sleep_cam",date)    
-    print(cam)
+        if folder_name.startswith(previous_day_str) and os.path.isdir(folder_path):
+            timestamp_str = folder_name.split('_')[-1][-2:]
+            # Convert the extracted timestamp to an integer
+            folder_hour = int(timestamp_str)
+            if folder_hour >= end_time:
+                matching_folders.append(folder_path)
+        elif folder_name.startswith(current_date_str) and os.path.isdir(folder_path):
+            timestamp_str = folder_name.split('_')[-1][-2:]
+            # Convert the extracted timestamp to an integer
+            folder_hour = int(timestamp_str)
+            if folder_hour <= start_time:
+                matching_folders.append(folder_path)
+
+    # Copy matching folders to the destination path
+    for folder in matching_folders:
+        destination_folder = os.path.join(data_path, date, "sleep_pose", os.path.basename(folder))
+        shutil.copytree(folder, destination_folder)
+
+    for folder in matching_folders:
+        process.append(folder)
+    #cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date, "sleep_pose"), date)
+    #print(cam_result)
 
 def accuracy(date):
     for git_name in ["sleep_pose","sleep_cycle","presence"]:
         if git_name == "sleep_cycle":
             sc_mat = os.path.join(data_path,date, "sc_mat")
-            scp.pre_process_sleep_data(f'{data_path}\{date}\sleep_ring',f'{data_path}\{date}\mat_csv',sc_mat)
+            scp.pre_process_sleep_data(f'{data_path}\{date}\sleep_cycle',f'{data_path}\{date}\mat_csv',sc_mat)
             csv_files = glob.glob(os.path.join(sc_mat, '*.csv'))            
             if not csv_files:
                 print("No CSV files found in the directory.")
@@ -110,22 +139,21 @@ def accuracy(date):
                 # Get the path of the latest CSV file
                 latest_csv_file = csv_files[0]
                 ac_sc = scm.sleep_model(latest_csv_file)
-                acc_csv=ac.add_accuracy(date,f"{data_path}/{date}/acc_csv",git_name,ac_sc)
+                acc_csv=ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_sc)
                 print(acc_csv)
         if git_name == "sleep_pose":
-            #ac_sp=sp.sleep_model(f'{data_path}\{date}\sleep_cam',f'{data_path}\{date}\mat_csv')
-            ac_sp=92.88
-            ac.add_accuracy(date,f"{data_path}/{date}/acc_csv",git_name,ac_sp)
+            ac_sp=sp.sleep_model(f'{data_path}\{date}\sleep_pose',f'{data_path}\{date}\mat_csv')
+            
+            ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_sp)
         if git_name == "presence":
-            #ac_pr=pd.train(f'{data_path}\{date}\sleep_cam',f'{data_path}\{date}\mat_csv')
-            ac.add_accuracy(date,f"{data_path}/{date}/acc_csv",git_name,ac_pr)
+            ac_pr=pd.train(f'{data_path}\{date}\sleep_pose',f'{data_path}\{date}\mat_csv')
+            ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_pr)
             
 def s_cycle(date):
     data = data_path
     def get_latest_file_in_folder(path,date):
-        sc_path = os.path.join(path, 'sc')
-        if not os.path.exists(sc_path) or not os.path.isdir(sc_path):
-            return None  # The 'sc' subfolder does not exist or is not a directory
+        sc_path = f"{path}/{date}/sleep_cycle"
+        # The 'sc' subfolder does not exist or is not a directory
 
         current_date = date
 
@@ -149,7 +177,7 @@ def s_cycle(date):
 
     if latest_file:
         print("Latest file:", latest_file)
-        scc.process_sleep_data(latest_file, f"{data_path}/{date}/sleep_ring",date)
+        scc.process_sleep_data(latest_file, f"{data_path}/{date}/sleep_cycle",date)
     else:
         print("No PNG files found in the 'sc' subfolder.")
 
@@ -158,5 +186,5 @@ def mat_csv(date):
     print(mat)
 
 if __name__ == '__main__':
-    create_date_folder("20231102")
-    cam("20231102")
+    #create_date_folder("20231102")
+    cam("20231028")
