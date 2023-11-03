@@ -122,7 +122,7 @@ def cam(date):
 
     for folder in matching_folders:
         process.append(folder)
-    #cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date, "sleep_pose"), date)
+    cam_result = spc.process_videos_in_directory(process, os.path.join(data_path, date), date)
     #print(cam_result)
 
 def accuracy(date):
@@ -139,7 +139,7 @@ def accuracy(date):
                 # Get the path of the latest CSV file
                 latest_csv_file = csv_files[0]
                 ac_sc = scm.sleep_model(latest_csv_file)
-                acc_csv=ac.add_accuracy(date,f"{data_path}/{date}/accuracy_prediction",git_name,ac_sc)
+                acc_csv=ac.add_accuracy(date,f"{data_path}/{date}",git_name,ac_sc)
                 print(acc_csv)
         if git_name == "sleep_pose":
             ac_sp=sp.sleep_model(f'{data_path}\{date}\sleep_pose',f'{data_path}\{date}\mat_csv')
@@ -177,7 +177,7 @@ def s_cycle(date):
 
     if latest_file:
         print("Latest file:", latest_file)
-        scc.process_sleep_data(latest_file, f"{data_path}/{date}/sleep_cycle",date)
+        scc.process_sleep_data(latest_file, f"{data_path}/{date}",date)
     else:
         print("No PNG files found in the 'sc' subfolder.")
 

@@ -3,7 +3,7 @@ import json
 import datetime
 
 def add_accuracy(date,data,git_name,ac):
-    csv_file = f'{data}/accuracy.csv'
+    csv_file = f'{data}/accuracy_prediction.csv'
     with open("conf/variables.json", "r") as j_file:
         loaded_data = json.load(j_file)
     ver = loaded_data.get("v_no")
