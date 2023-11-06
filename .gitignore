@@ -2,6 +2,11 @@
 __pycache__/
 *.py[cod]
 *$py.class
+conf/
+old/
+data/
+repo_code/
+zsh-syntax-highlighting/
 
 # C extensions
 *.so
