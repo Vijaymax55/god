@@ -1,4 +1,4 @@
-# god
+# GOD
 Grow Own Data is a dashboard that is used to view the data acquired and the accuracy of each new model.
 # For Running 
 Paste the conf folder which contains all the data like the path and configuration
