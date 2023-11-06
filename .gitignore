@@ -6,6 +6,7 @@ conf/
 old/
 data/
 repo_code/
+zsh-syntax-highlighting/
 
 # C extensions
 *.so
