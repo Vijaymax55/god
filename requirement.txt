@@ -13,6 +13,7 @@ ultralytics
 scikit-learn
 pytesseract
 git
+tempfile
 
 # Data Manipulation and Analysis
 pandas
@@ -35,11 +36,12 @@ simplejson
 # Additional Libraries (if needed)
 # Include any other libraries required for your specific project
 
-
+custom_oem = r'digits --oem 1 --psm 6 -c tessedit_char_whitelist=0123456789:'
 
 #Required Libraries for exacution file:
 
-
+#ML Models
+sklearn
 
 # Libraries and Modules
 dash
